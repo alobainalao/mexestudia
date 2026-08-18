@@ -1,0 +1,145 @@
+:root{--verde:#006847;--rojo:#CE1126;--oro:#D4AF37;--gris-oscuro:#12192c;--gris-medio:#1e2a3a;--gris-claro:#f0f4f8;--texto:#1a2332;--sidebar-w:240px;--radius:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gris-claro);color:var(--texto);display:flex;min-height:100vh;font-size:14px}
+a{color:inherit;text-decoration:none}
+
+/* ──── SIDEBAR ──── */
+#sidebar{width:var(--sidebar-w);background:var(--gris-oscuro);color:#fff;position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:200;display:flex;flex-direction:column;transition:width .25s}
+.sb-logo{padding:18px 14px 14px;border-bottom:1px solid rgba(255,255,255,.08);text-align:center}
+.sb-logo .eagle{font-size:2.4rem;line-height:1}
+.sb-logo h1{font-size:1rem;color:var(--oro);margin-top:5px;letter-spacing:.5px}
+.sb-logo p{font-size:.68rem;color:rgba(255,255,255,.4);margin-top:2px}
+.nav-section{padding:14px 14px 4px;font-size:.6rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,.3)}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 14px;cursor:pointer;color:rgba(255,255,255,.7);font-size:.82rem;transition:all .15s;border-left:3px solid transparent;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.07);color:#fff;border-left-color:var(--oro)}
+.nav-item .ic{font-size:1rem;width:20px;text-align:center;flex-shrink:0}
+
+/* ──── MAIN ──── */
+#main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column}
+#topbar{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 22px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100}
+#topbar h2{font-size:1rem;color:var(--verde);flex:1;font-weight:700}
+.search-wrap{display:flex;align-items:center;background:#f0f4f8;border:1px solid #e2e8f0;border-radius:8px;padding:5px 11px;gap:7px;width:260px}
+.search-wrap input{border:none;background:transparent;outline:none;font-size:.82rem;color:var(--texto);flex:1;width:100%}
+#content{padding:20px;flex:1}
+.section{display:none}.section.active{display:block}
+
+/* ──── DASHBOARD ──── */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-bottom:20px}
+.dash-card{background:#fff;border-radius:var(--radius);padding:18px 14px;text-align:center;cursor:pointer;transition:transform .2s,box-shadow .2s;border-top:4px solid}
+.dash-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.1)}
+.dash-card .ico{font-size:2rem;margin-bottom:7px}
+.dash-card h3{font-size:.75rem;color:#777;margin-bottom:3px}
+.dash-card .num{font-size:1.8rem;font-weight:800;color:var(--texto)}
+.tip-box{background:linear-gradient(135deg,var(--verde),#00a368);color:#fff;border-radius:var(--radius);padding:18px 20px;margin-bottom:20px}
+.tip-box h3{font-size:.95rem;margin-bottom:7px}
+.tip-box p{font-size:.82rem;opacity:.9;line-height:1.6}
+.tip-box .tags{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.tip-box .tag{background:rgba(255,255,255,.2);border-radius:20px;padding:3px 10px;font-size:.73rem}
+.exam-info{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.exam-card{background:#fff;border-radius:var(--radius);padding:14px 16px;border-left:4px solid var(--verde)}
+.exam-card .label{font-size:.7rem;color:#999;text-transform:uppercase;letter-spacing:.5px}
+.exam-card .val{font-size:1.4rem;font-weight:800;color:var(--verde);margin:3px 0}
+.exam-card .desc{font-size:.75rem;color:#666}
+
+/* ──── TABLES ──── */
+.table-wrap{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:20px}
+.table-top{padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.table-top h3{font-size:.95rem;font-weight:700;flex:1}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap}
+.fbtn{padding:4px 11px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;font-size:.73rem;cursor:pointer;transition:all .15s;color:#555}
+.fbtn.on,.fbtn:hover{background:var(--verde);color:#fff;border-color:var(--verde)}
+select.fsel{padding:5px 9px;border-radius:6px;border:1px solid #e2e8f0;font-size:.78rem;outline:none;background:#fff;color:var(--texto)}
+.tscroll{overflow-x:auto;max-height:62vh;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+thead th{background:#f8fafc;padding:9px 13px;text-align:left;font-weight:700;color:#5a6474;font-size:.71rem;text-transform:uppercase;letter-spacing:.4px;position:sticky;top:0;z-index:10;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+tbody tr{border-bottom:1px solid #f0f4f8;transition:background .1s}
+tbody tr:hover{background:#f6fff9}
+tbody tr.hl{background:#fffbe6;border-left:3px solid var(--oro);animation:pulse-row .8s ease}
+@keyframes pulse-row{0%,100%{background:#fffbe6}50%{background:#fff3c4}}
+tbody td{padding:9px 13px;vertical-align:top}
+
+/* ──── BADGES ──── */
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.68rem;font-weight:700;white-space:nowrap;line-height:1.5}
+.b-independencia{background:#d4edda;color:#155724}
+.b-reforma{background:#d1ecf1;color:#0c5460}
+.b-revolucion{background:#f8d7da;color:#721c24}
+.b-prehispanico{background:#e9d5f7;color:#5b1e8f}
+.b-colonial{background:#faebd7;color:#7d4e00}
+.b-arte{background:#ffe5b4;color:#7d3c00}
+.b-literatura{background:#b2dfdb;color:#00574b}
+.b-ciencia{background:#d0d4e8;color:#2c3569}
+.b-diplomacia{background:#fce4ec;color:#880e4f}
+.b-musica{background:#fff9c4;color:#7d6600}
+.b-porfiriato{background:#e0e0e0;color:#333}
+.b-moderno{background:#e3f2fd;color:#0d47a1}
+.b-militar{background:#ffe0b2;color:#6d3200}
+.b-arqueologico{background:#e9d5f7;color:#5b1e8f}
+.b-historico{background:#d4edda;color:#155724}
+.b-cultural{background:#ffe5b4;color:#7d3c00}
+.b-capital{background:#f8d7da;color:#721c24}
+.b-natural{background:#b2dfdb;color:#00574b}
+.b-pintura{background:#fce4ec;color:#880e4f}
+.b-escultura{background:#e9d5f7;color:#5b1e8f}
+.b-tratado{background:#d1ecf1;color:#0c5460}
+.b-constitucion{background:#d4edda;color:#155724}
+.b-plan{background:#f8d7da;color:#721c24}
+.b-ley{background:#fff9c4;color:#7d6600}
+.b-independenciax{background:#d4edda;color:#155724}
+.b-musica{background:#fff9c4;color:#7d6600}
+.b-diplomacia{background:#fce4ec;color:#880e4f}
+.b-deporte{background:#e1f5fe;color:#0277bd}
+.b-cine{background:#fce4ec;color:#6a1040}
+.b-olmeca{background:#795548;color:#fff}
+.b-maya{background:#1565C0;color:#fff}
+.b-azteca{background:#B71C1C;color:#fff}
+.b-zapoteca{background:#2E7D32;color:#fff}
+.b-totonaca{background:#E65100;color:#fff}
+.b-tolteca{background:#4A148C;color:#fff}
+.b-mixteca{background:#006064;color:#fff}
+.b-purepecha{background:#33691E;color:#fff}
+.b-huasteca{background:#880E4F;color:#fff}
+.b-teotihuacana{background:#F57F17;color:#fff}
+
+/* ──── INTERNAL LINKS ──── */
+.lnk{color:var(--verde);border-bottom:1px dashed var(--verde);cursor:pointer;transition:color .15s;font-size:.78rem;white-space:nowrap}
+.lnk:hover{color:var(--rojo);border-bottom-color:var(--rojo)}
+.lnk-list{display:flex;flex-wrap:wrap;gap:4px 8px}
+
+/* ──── MAP ──── */
+#mapa{height:460px;border-radius:0 0 var(--radius) var(--radius)}
+.map-filters{padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #e2e8f0}
+
+/* ──── CIVISMO ──── */
+.civ-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.info-card{background:#fff;border-radius:var(--radius);padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.info-card h3{font-size:.9rem;color:var(--verde);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #f0f4f8;display:flex;align-items:center;gap:7px}
+.info-card ul{list-style:none}
+.info-card ul li{padding:5px 0;border-bottom:1px solid #f0f4f8;font-size:.8rem;display:flex;align-items:flex-start;gap:7px;line-height:1.5}
+.info-card ul li:last-child{border-bottom:none}
+.info-card ul li::before{content:"▸";color:var(--verde);flex-shrink:0;margin-top:1px}
+.simbolo-row{display:flex;gap:14px;align-items:flex-start;background:#fff;border-radius:var(--radius);padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:12px}
+.simbolo-row .sico{font-size:3rem}
+.simbolo-row h4{font-size:.9rem;color:var(--verde);margin-bottom:6px}
+.simbolo-row p{font-size:.78rem;color:#555;line-height:1.6}
+blockquote.frase{border-left:3px solid var(--oro);padding:6px 12px;margin:4px 0;color:#555;font-style:italic;font-size:.78rem;background:#fffde7;border-radius:0 5px 5px 0}
+
+/* ──── CULTURA ──── */
+.cult-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:13px}
+.cult-card{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.cult-card-hd{padding:12px 14px;color:#fff;font-weight:700;font-size:.85rem;display:flex;align-items:center;gap:7px}
+.cult-card-bd{padding:12px 14px;font-size:.78rem;color:#555;line-height:1.65}
+.cult-card-bd li{margin-bottom:3px}
+
+/* ──── SECTION TITLE ──── */
+.sec-title{font-size:1.3rem;font-weight:800;color:var(--texto);margin-bottom:3px}
+.sec-sub{font-size:.8rem;color:#999;margin-bottom:18px}
+
+/* ──── RESPONSIVE ──── */
+@media(max-width:768px){#sidebar{width:60px}.nav-item span:not(.ic){display:none}.nav-section{display:none}.sb-logo h1,.sb-logo p{display:none}#main{margin-left:60px}}
+
+/* ──── SCROLLBAR ──── */
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#ccc;border-radius:3px}
+
+/* ── React root wrapper (layout heredado del monolito) ── */
+#root{display:flex;min-height:100vh;width:100%}
