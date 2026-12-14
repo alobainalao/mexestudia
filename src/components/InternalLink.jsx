@@ -1,11 +1,6 @@
-import { useNav } from '../context/NavContext.jsx';
+import { hrefFor } from '../context/NavContext.jsx';
 
-// Equivalente a lnk(text, section, id): enlace interno que navega y resalta.
-export default function InternalLink({ section, id, children }) {
-  const { navigate } = useNav();
-  return (
-    <span className="lnk" onClick={() => navigate(section, id)}>
-      {children}
-    </span>
-  );
+// Enlace a otra ficha: abre su sección con la ficha desplegada.
+export default function InternalLink({ section, id, params, children, className = 'lnk' }) {
+  return <a className={className} href={hrefFor(section, id, params)}>{children}</a>;
 }

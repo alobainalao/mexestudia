@@ -1,69 +1,37 @@
-import { useState } from 'react';
 import { TRATADOS } from '../data/tratados.js';
-import { PERSONALIDADES } from '../data/personalidades.js';
-import { useNav } from '../context/NavContext.jsx';
-import { useHighlight } from '../hooks/useHighlight.js';
+import { sortYear } from '../lib/text.js';
+import { summary } from '../lib/entities.js';
 import Badge from '../components/Badge.jsx';
 import InternalLink from '../components/InternalLink.jsx';
-import FilterBar from '../components/FilterBar.jsx';
+import ListSection from '../components/ListSection.jsx';
 
-const FILTERS = [
-  { value: 'all', label: 'Todos' },
-  { value: 'tratado', label: 'Tratados' },
-  { value: 'constitucion', label: 'Constituciones' },
-  { value: 'plan', label: 'Planes' },
-  { value: 'ley', label: 'Leyes' },
-];
+const ORDENADOS = TRATADOS.map((t, i) => ({ t, i, y: sortYear(t.año) }))
+  .sort((a, b) => (a.y ?? 1e9) - (b.y ?? 1e9) || a.i - b.i)
+  .map((x) => x.t);
 
 export default function Tratados() {
-  const { search } = useNav();
-  const [tipo, setTipo] = useState('all');
-  useHighlight('tratados');
-
-  const term = search.toLowerCase();
-  const list = TRATADOS.filter((t) => {
-    const mt = tipo === 'all' || t.tipo === tipo;
-    const ms = !term || t.nombre.toLowerCase().includes(term) || t.impacto.toLowerCase().includes(term) || t.autor.toLowerCase().includes(term);
-    return mt && ms;
-  });
-
   return (
-    <div id="sec-tratados" className="section active">
-      <div className="sec-title">Tratados, Planes y Constituciones</div>
-      <div className="sec-sub">Documentos fundamentales de la historia jurídica e histórica de México</div>
-      <div className="table-wrap">
-        <div className="table-top">
-          <h3>📜 Documentos Históricos</h3>
-          <FilterBar options={FILTERS} value={tipo} onChange={setTipo} />
-        </div>
-        <div className="tscroll">
-          <table id="tbl-tra">
-            <thead>
-              <tr><th>Año</th><th>Documento</th><th>Tipo</th><th>Autor / Firmantes</th><th>Contexto</th><th>Impacto / Resultado</th></tr>
-            </thead>
-            <tbody id="tra-body">
-              {list.map((t) => (
-                <tr key={t.id} data-id={t.id} data-tipo={t.tipo}>
-                  <td style={{ whiteSpace: 'nowrap', fontWeight: 700, color: 'var(--verde)' }}>{t.año}</td>
-                  <td><strong>{t.nombre}</strong></td>
-                  <td><Badge cat={t.tipo} /></td>
-                  <td style={{ color: '#555', fontSize: '.78rem' }}>{t.autor}</td>
-                  <td style={{ color: '#666', fontSize: '.77rem', maxWidth: 180 }}>{t.contexto}</td>
-                  <td style={{ fontSize: '.78rem', color: '#333', maxWidth: 240 }}>
-                    {t.impacto}
-                    {t.pers.length ? (
-                      <><br /><br /><small>Personajes: {t.pers.map((pid, i) => {
-                        const p = PERSONALIDADES.find((x) => x.id === pid);
-                        return <span key={pid}>{i > 0 ? ', ' : ''}{p ? <InternalLink section="personalidades" id={pid}>{p.nombre}</InternalLink> : pid}</span>;
-                      })}</small></>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    <ListSection
+      section="tratados"
+      items={ORDENADOS}
+      filterOf={(t) => t.tipo}
+      filterOrder={['constitucion', 'plan', 'tratado', 'ley']}
+      filterLabel="Filtrar por tipo de documento"
+      allLabel="Todos"
+      row={(t) => {
+        const pers = t.pers.map((id) => summary('personalidades', id)).filter(Boolean);
+        return {
+          meta: <><span className="date">{t.año}</span><Badge cat={t.tipo} /></>,
+          title: t.nombre,
+          sub: t.autor,
+          body: <><p>{t.impacto}</p>{t.contexto && <p className="muted">{t.contexto}</p>}</>,
+          aside: pers.length ? (
+            <ul className="aside-list">
+              {pers.map((p) => <li key={p.id}><InternalLink section="personalidades" id={p.id}>{p.title}</InternalLink></li>)}
+            </ul>
+          ) : null,
+        };
+      }}
+    />
   );
 }

@@ -1,21 +1,23 @@
 import { useEffect } from 'react';
 import { useNav } from '../context/NavContext.jsx';
 
-// Replica highlight() del monolito: tras navegar, hace scroll a tr[data-id]
-// dentro de #sec-<section> y le aplica la clase .hl temporalmente.
+// Al llegar a una sección con una ficha abierta, lleva su fila a la vista si no se ve.
 export function useHighlight(section) {
-  const { pendingHighlight } = useNav();
+  const { section: current, id } = useNav();
   useEffect(() => {
-    if (!pendingHighlight || pendingHighlight.section !== section) return;
+    if (!id || current !== section) return;
     const t = setTimeout(() => {
-      const sel = `#sec-${section} tr[data-id="${CSS.escape(pendingHighlight.id)}"]`;
-      const row = document.querySelector(sel);
-      if (row) {
-        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        row.classList.add('hl');
-        setTimeout(() => row.classList.remove('hl'), 2500);
+      const row = document.querySelector(`#sec-${section} [data-id="${CSS.escape(id)}"]`);
+      if (!row) return;
+      const r = row.getBoundingClientRect();
+      const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 60;
+      if (r.top < top + 60 || r.bottom > window.innerHeight) {
+        // lejos (o movimiento reducido): salto directo; cerca: desplazamiento suave
+        const lejos = Math.abs(r.top - window.innerHeight / 2) > window.innerHeight * 1.5;
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        row.scrollIntoView({ behavior: lejos || reduce ? 'auto' : 'smooth', block: 'center' });
       }
-    }, 150);
+    }, 60);
     return () => clearTimeout(t);
-  }, [pendingHighlight, section]);
+  }, [id, current, section]);
 }

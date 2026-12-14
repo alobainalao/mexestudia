@@ -1,85 +1,96 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { LUGARES } from '../data/lugares.js';
-import { MARKER_COLORS } from '../constants/maps.js';
+import { catColor, catLabel, splitEstados } from '../constants/catalog.js';
 import { useNav } from '../context/NavContext.jsx';
 
-function svgIcon(color) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36"><path d="M14 0C6.27 0 0 6.27 0 14c0 10.5 14 22 14 22S28 24.5 28 14C28 6.27 21.73 0 14 0z" fill="${color}"/><circle cx="14" cy="14" r="6" fill="white"/></svg>`;
-  return L.divIcon({ html: svg, className: '', iconSize: [28, 36], iconAnchor: [14, 36], popupAnchor: [0, -36] });
+function pin(color, active = false) {
+  const s = active ? 1.25 : 1;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${24 * s}" height="${32 * s}" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20C24 5.4 18.6 0 12 0z" fill="${color}" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>`;
+  return L.divIcon({ html: svg, className: 'pin', iconSize: [24 * s, 32 * s], iconAnchor: [12 * s, 32 * s], tooltipAnchor: [0, -28 * s] });
 }
 
-// tipo / estado: filtros activos (compartidos con la tabla de Lugares)
+// Mapa de Lugares. tipo / estado: filtros activos de la lista.
 export default function MapaLugares({ tipo, estado }) {
-  const { navigate, focusTarget } = useNav();
+  const { section, id, navigate } = useNav();
+  const elRef = useRef(null);
   const mapRef = useRef(null);
-  const markersRef = useRef([]); // [{marker, tipo, estado, id}]
+  const markers = useRef(new Map()); // id → {marker, lugar}
+  const activeRef = useRef(null);
   const navRef = useRef(navigate);
   navRef.current = navigate;
 
-  // init una vez
   useEffect(() => {
-    const map = L.map('mapa').setView([23.5, -102.0], 5);
+    const map = L.map(elRef.current, { scrollWheelZoom: false, zoomControl: true, zoomSnap: 0.25 });
+    // todo el territorio a la vista, sea cual sea el tamaño del mapa
+    map.fitBounds([[14.4, -117.3], [32.7, -86.6]], { padding: [8, 8] });
     mapRef.current = map;
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors',
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 18,
     }).addTo(map);
+    map.on('focus', () => map.scrollWheelZoom.enable());
+    map.on('blur', () => map.scrollWheelZoom.disable());
 
     LUGARES.forEach((l) => {
-      const color = MARKER_COLORS[l.tipo] || '#999';
-      const marker = L.marker([l.lat, l.lng], { icon: svgIcon(color) }).addTo(map);
-      // popup con botón "Ver en tabla" que navega vía React
-      const div = document.createElement('div');
-      div.innerHTML = `<strong>${l.nombre}</strong><br><small>${l.estado} · ${l.tipo}</small><br><small>${l.desc.slice(0, 120)}…</small><br><br>`;
-      const btn = document.createElement('span');
-      btn.className = 'lnk';
-      btn.textContent = 'Ver en tabla ↗';
-      btn.style.color = '#006847';
-      btn.style.borderBottom = '1px dashed #006847';
-      btn.addEventListener('click', () => {
-        map.closePopup();
-        navRef.current('lugares', l.id);
-      });
-      div.appendChild(btn);
-      marker.bindPopup(div);
-      markersRef.current.push({ marker, tipo: l.tipo, estado: l.estado, id: l.id });
+      const marker = L.marker([l.lat, l.lng], { icon: pin(catColor(l.tipo)), title: l.nombre, keyboard: true, riseOnHover: true })
+        .bindTooltip(`<strong>${l.nombre}</strong><br><span>${l.estado} · ${catLabel(l.tipo)}</span>`, { direction: 'top' })
+        .on('click', () => navRef.current('lugares', l.id))
+        .addTo(map);
+      markers.current.set(l.id, { marker, lugar: l });
     });
 
-    setTimeout(() => map.invalidateSize(), 200);
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(elRef.current);
     return () => {
+      ro.disconnect();
       map.remove();
       mapRef.current = null;
-      markersRef.current = [];
+      markers.current.clear();
     };
   }, []);
 
-  // aplicar filtros tipo/estado a la visibilidad de marcadores
+  // Filtros de tipo y estado
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    markersRef.current.forEach(({ marker, tipo: mt, estado: me }) => {
-      const okT = tipo === 'all' || mt === tipo;
-      const okE = estado === 'all' || me === estado;
-      if (okT && okE) {
-        if (!map.hasLayer(marker)) marker.addTo(map);
-      } else if (map.hasLayer(marker)) {
-        map.removeLayer(marker);
-      }
+    markers.current.forEach(({ marker, lugar }) => {
+      const ok = (tipo === 'all' || lugar.tipo === tipo) && (estado === 'all' || splitEstados(lugar.estado).includes(estado));
+      if (ok && !map.hasLayer(marker)) marker.addTo(map);
+      if (!ok && map.hasLayer(marker)) map.removeLayer(marker);
     });
   }, [tipo, estado]);
 
-  // centrar en un lugar concreto (focusLugar / goToMap)
+  // Ficha abierta → centrar y destacar su marcador
   useEffect(() => {
-    if (!focusTarget) return;
     const map = mapRef.current;
     if (!map) return;
-    const entry = markersRef.current.find((m) => m.id === focusTarget.id);
-    if (!entry) return;
-    const l = LUGARES.find((x) => x.id === focusTarget.id);
-    map.setView([l.lat, l.lng], 13);
-    setTimeout(() => entry.marker.openPopup(), 300);
-  }, [focusTarget]);
+    const prev = activeRef.current && markers.current.get(activeRef.current);
+    if (prev) prev.marker.setIcon(pin(catColor(prev.lugar.tipo))).setZIndexOffset(0);
+    activeRef.current = null;
+    if (section !== 'lugares' || !id) return;
+    const center = (targetId) => {
+      const entry = markers.current.get(targetId);
+      if (!entry) return;
+      const { marker, lugar } = entry;
+      if (!map.hasLayer(marker)) marker.addTo(map);
+      marker.setIcon(pin(catColor(lugar.tipo), true)).setZIndexOffset(1000);
+      activeRef.current = targetId;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      map.invalidateSize();
+      if (reduce) map.setView([lugar.lat, lugar.lng], Math.max(map.getZoom(), 8));
+      else map.flyTo([lugar.lat, lugar.lng], Math.max(map.getZoom(), 8), { duration: 0.8 });
+      setTimeout(() => marker.openTooltip(), reduce ? 0 : 850);
+    };
+    const t = setTimeout(() => center(id), 120);
+    const onCenter = (e) => center(e.detail);
+    window.addEventListener('mexestudia:centrar-lugar', onCenter);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('mexestudia:centrar-lugar', onCenter);
+    };
+  }, [section, id]);
 
-  return <div id="mapa" style={{ height: 460, borderRadius: '0 0 10px 10px' }} />;
+  return <div ref={elRef} className="mapa" role="region" aria-label="Mapa de lugares de México" />;
 }

@@ -1,76 +1,58 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { LUGARES } from '../data/lugares.js';
+import { ESTADOS, splitEstados } from '../constants/catalog.js';
 import { useNav } from '../context/NavContext.jsx';
-import { useHighlight } from '../hooks/useHighlight.js';
 import Badge from '../components/Badge.jsx';
-import FilterBar from '../components/FilterBar.jsx';
-import MapaLugares from '../components/MapaLugares.jsx';
+import ListSection from '../components/ListSection.jsx';
 
-const TIPO_FILTERS = [
-  { value: 'all', label: 'Todos' },
-  { value: 'arqueologico', label: '🏛️ Arqueológico' },
-  { value: 'historico', label: '📜 Histórico' },
-  { value: 'cultural', label: '🎨 Cultural / UNESCO' },
-  { value: 'capital', label: '🏙️ Capitales' },
-  { value: 'natural', label: '🌿 Natural' },
-];
+// Leaflet solo se descarga al entrar a esta sección.
+const MapaLugares = lazy(() => import('../components/MapaLugares.jsx'));
+
+const ORDER = ['arqueologico', 'colonial', 'historico', 'monumento', 'museo', 'cultural', 'capital', 'natural'];
 
 export default function Lugares() {
-  const { search, focusLugar } = useNav();
-  const [tipo, setTipo] = useState('all');
+  const { params } = useNav();
+  const [tipo, setTipo] = useState(params.f || 'all');
   const [estado, setEstado] = useState('all');
-  useHighlight('lugares');
 
-  const estados = useMemo(() => [...new Set(LUGARES.map((l) => l.estado))].sort(), []);
-
-  const term = search.toLowerCase();
-  const list = LUGARES.filter((l) => {
-    const mt = tipo === 'all' || l.tipo === tipo;
-    const me = estado === 'all' || l.estado === estado;
-    const ms = !term || l.nombre.toLowerCase().includes(term) || l.estado.toLowerCase().includes(term) || l.desc.toLowerCase().includes(term);
-    return mt && me && ms;
-  });
+  const estados = useMemo(() => {
+    const c = new Map();
+    LUGARES.forEach((l) => splitEstados(l.estado).forEach((e) => c.set(e, (c.get(e) || 0) + 1)));
+    return ESTADOS.filter((e) => c.has(e)).map((e) => [e, c.get(e)]);
+  }, []);
 
   return (
-    <div id="sec-lugares" className="section active">
-      <div className="sec-title">Lugares Importantes de México</div>
-      <div className="sec-sub">Sitios históricos, arqueológicos, culturales y geográficos — haz clic en el mapa para explorar</div>
-
-      <div className="table-wrap" style={{ marginBottom: 20 }}>
-        <div className="map-filters">
-          {TIPO_FILTERS.map((f) => (
-            <button key={f.value} className={`fbtn${tipo === f.value ? ' on' : ''}`} onClick={() => setTipo(f.value)}>{f.label}</button>
-          ))}
-          <select className="fsel" id="estado-filter" value={estado} onChange={(e) => setEstado(e.target.value)}>
+    <ListSection
+      section="lugares"
+      items={LUGARES}
+      filterOf={(l) => l.tipo}
+      filterOrder={ORDER}
+      filterLabel="Filtrar por tipo de lugar"
+      allLabel="Todos"
+      onFilterChange={setTipo}
+      extraFilter={(l) => estado === 'all' || splitEstados(l.estado).includes(estado)}
+      extraControls={(
+        <label className="select">
+          <span className="sr-only">Estado</span>
+          <select value={estado} onChange={(e) => setEstado(e.target.value)}>
             <option value="all">Todos los estados</option>
-            {estados.map((e) => <option key={e} value={e}>{e}</option>)}
+            {estados.map(([e, n]) => <option key={e} value={e}>{e} ({n})</option>)}
           </select>
+        </label>
+      )}
+      before={(
+        <div className="mapa-wrap">
+          <Suspense fallback={<div className="mapa mapa-loading">Cargando mapa…</div>}>
+            <MapaLugares tipo={tipo} estado={estado} />
+          </Suspense>
         </div>
-        <MapaLugares tipo={tipo} estado={estado} />
-      </div>
-
-      <div className="table-wrap">
-        <div className="table-top"><h3>📍 Tabla de Lugares</h3></div>
-        <div className="tscroll">
-          <table id="tbl-lug">
-            <thead>
-              <tr><th>Lugar</th><th>Estado</th><th>Tipo</th><th>Época</th><th>Descripción</th><th>Ver en Mapa</th></tr>
-            </thead>
-            <tbody id="lug-body">
-              {list.map((l) => (
-                <tr key={l.id} data-id={l.id}>
-                  <td><strong>{l.nombre}</strong></td>
-                  <td style={{ whiteSpace: 'nowrap', color: '#777' }}>{l.estado}</td>
-                  <td><Badge cat={l.tipo} /></td>
-                  <td style={{ color: '#999', fontSize: '.76rem' }}>{l.epoca}</td>
-                  <td style={{ fontSize: '.77rem', color: '#555', maxWidth: 250 }}>{l.desc}</td>
-                  <td><span className="lnk" onClick={() => focusLugar(l.id)}>📍 Ver mapa</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+      )}
+      row={(l) => ({
+        meta: <Badge cat={l.tipo} />,
+        title: l.nombre,
+        sub: `${l.estado}. ${l.epoca}`,
+        body: <p className="clamp">{l.desc}</p>,
+      })}
+    />
   );
 }
